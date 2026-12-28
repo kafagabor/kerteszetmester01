@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KertészetMester – Szaporítás &amp; Növényvédelem</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav-item.active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+    }
+    .nav-item.active svg { color: #ffffff; }
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner">
+          <i data-lucide="sprout" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">KertészetMester</h1>
+          <p class="text-[11px] text-emerald-300/90">Szaporítás &amp; Növényvédelem</p>
+        </div>
+      </div>
+      <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition" aria-label="Menü">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-slate-900 text-slate-200 flex flex-col z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl shrink-0">
+      <!-- Brand -->
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-700 flex items-center justify-center shadow-lg">
+            <i data-lucide="sprout" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-white text-lg leading-tight tracking-tight">KertészetMester</h1>
+            <p class="text-[11px] text-emerald-300/90">Dísznövény Termesztési Rendszer</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileMenu()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Nav Links (8 modules) -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>1. Vezérlőpult</span>
+        </button>
+        <button data-tab="plants" onclick="switchTab('plants')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="book-open" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>2. Növényadatbázis</span>
+          <span id="badge-plants" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button data-tab="propagation" onclick="switchTab('propagation')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="scissors" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>3. Szaporítási tételek</span>
+          <span id="badge-propagation" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button data-tab="growing" onclick="switchTab('growing')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="flower-2" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>4. Továbbnevelés</span>
+          <span id="badge-growing" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button data-tab="tasks" onclick="switchTab('tasks')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>5. Munkanaptár</span>
+          <span id="badge-tasks" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button data-tab="protection" onclick="switchTab('protection')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>6. Növényvédelem</span>
+          <span id="badge-protection" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button data-tab="calculator" onclick="switchTab('calculator')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="flask-conical" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>7. Permetlé-kalkulátor</span>
+        </button>
+        <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 transition text-left">
+          <i data-lucide="wallet" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <span>8. Készlet és költség</span>
+          <span id="badge-inventory" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-800 space-y-2">
+        <div class="flex items-center gap-2 text-[11px] text-emerald-300 px-1 mb-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Automatikus helyi mentés aktív
+        </div>
+        <button onclick="exportCurrentModuleCSV()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-sm">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Aktuális modul CSV export
+        </button>
+        <button onclick="exportAllJSON()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          Teljes biztonsági mentés (.json)
+        </button>
+        <button onclick="confirmResetData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-slate-800 text-[11px] transition">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          Mintaadatok visszaállítása
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+      <div class="max-w-[1440px] mx-auto">
+        <div id="module-content" class="fade-in"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-title" class="font-bold text-slate-900 text-lg"></h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-root" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 fade-in">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="font-bold text-slate-900 text-base">Megerősítés szükséges</h4>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="resolveConfirm(false)" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">Mégse</button>
+        <button onclick="resolveConfirm(true)" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">Igen, folytatom</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    // =========================================================================
+    // KERTÉSZETMESTER V2 – ALAPADATOK (disznoveny_termesztesi_munkafuzet.xlsx)
+    // =========================================================================
+    const STORAGE_KEY = 'kerteszetmester_v2_data';
+
+    const DEFAULT_PLANTS = [
+      {
+        id: 'N-001', nameHu: 'Őszi zsálya – sárga', nameBot: "Salvia greggii 'Lemon Light'",
+        group: 'Évelő / félcserje', sku: 'no1460', method: 'Dugványozás', place: 'Mindkettő',
+        period: 'Május–szeptember (félfás dugvány)', germMin: 0, germMax: 0, rootMin: 21, rootMax: 35, readyDays: 180,
+        light: 'Napos', soil: 'Laza, jó vízáteresztésű', water: 'Alacsony–közepes', frost: 'Fagyérzékenyebb (-8 °C), fedett teleltetés ajánlott',
+        note: 'Gardencentrum katalógus tétel. Fiatalon visszacsípéssel bokrosítható.'
+      },
+      {
+        id: 'N-002', nameHu: 'Őszi zsálya', nameBot: "Salvia greggii 'Amethyst Lips'",
+        group: 'Évelő / félcserje', sku: 'no1461', method: 'Dugványozás', place: 'Mindkettő',
+        period: 'Május–szeptember', germMin: 0, germMax: 0, rootMin: 21, rootMax: 35, readyDays: 180,
+        light: 'Napos', soil: 'Jó vízáteresztésű, homokos-humuszos', water: 'Alacsony–közepes', frost: 'Mérsékelten fagytűrő (-8 °C), fóliasátorban teleltetni',
+        note: 'Kétszínű virágzás, dugványozásra nagyon jól reagál.'
+      },
+      {
+        id: 'N-003', nameHu: 'Őszi vérfű', nameBot: "Sanguisorba officinalis 'Tanna'",
+        group: 'Évelő', sku: 'no1468', method: 'Tőosztás, magvetés', place: 'Szabadföld',
+        period: 'Tőosztás: tavasz/ősz; Mag: márc.–ápr.', germMin: 14, germMax: 28, rootMin: 21, rootMax: 30, readyDays: 150,
+        light: 'Napos–félárnyék', soil: 'Üde, humuszos, tápdús', water: 'Közepes–magas', frost: 'Teljesen fagytűrő (-25 °C)',
+        note: 'Kompakt fajta, szabadföldi konténeres nevelésre kiváló.'
+      },
+      {
+        id: 'N-004', nameHu: 'Keleti tollborzfű', nameBot: "Pennisetum orientale 'Fairy Tales' CS14",
+        group: 'Díszfű', sku: 'no1521', method: 'Tőosztás, magvetés', place: 'Mindkettő',
+        period: 'Április–május', germMin: 12, germMax: 21, rootMin: 25, rootMax: 40, readyDays: 165,
+        light: 'Napos', soil: 'Laza, jó vízelvezetésű', water: 'Alacsony–közepes', frost: 'Jól fagytűrő (-18 °C), első télen száraz takarás',
+        note: 'CS14-es méretű cserepezésnél nagyon piacképes díszfű.'
+      },
+      {
+        id: 'N-005', nameHu: 'Fehér díszcsorba', nameBot: "Liatris spicata 'Floristan White'",
+        group: 'Évelő', sku: 'no1415', method: 'Magvetés, tőosztás', place: 'Szabadföld',
+        period: 'Márc.–máj.', germMin: 14, germMax: 24, rootMin: 20, rootMax: 30, readyDays: 150,
+        light: 'Napos', soil: 'Jó vízáteresztésű, átlagos', water: 'Közepes', frost: 'Teljesen fagytűrő (-25 °C)',
+        note: 'Téli pangóvízre érzékeny, laza közeget igényel.'
+      },
+      {
+        id: 'N-006', nameHu: 'Levendula', nameBot: "Lavandula angustifolia 'Hidcote Blue'",
+        group: 'Évelő / félcserje', sku: 'no1102', method: 'Dugványozás, magvetés', place: 'Mindkettő',
+        period: 'Dugvány: aug.–szept. / Mag: márc.–ápr.', germMin: 14, germMax: 28, rootMin: 28, rootMax: 42, readyDays: 210,
+        light: 'Teljes napfény', soil: 'Laza, meszes, kavicsos', water: 'Alacsony', frost: 'Teljesen fagytűrő (-20 °C)',
+        note: 'Dugványozással fajtaazonos, P9-ből C2-be nevelhető.'
+      },
+      {
+        id: 'N-007', nameHu: 'Bíbor kúpvirág (Kasvirág)', nameBot: "Echinacea purpurea 'Magnus'",
+        group: 'Évelő', sku: 'no1210', method: 'Magvetés, tőosztás', place: 'Szabadföld',
+        period: 'Febr.–ápr.', germMin: 10, germMax: 20, rootMin: 21, rootMax: 30, readyDays: 160,
+        light: 'Napos', soil: 'Tápdús, jó vízelvezetésű', water: 'Közepes', frost: 'Teljesen fagytűrő (-25 °C)',
+        note: 'Kiváló mézelő, magas kelési arány.'
+      },
+      {
+        id: 'N-008', nameHu: 'Bugás hortenzia', nameBot: "Hydrangea paniculata 'Limelight'",
+        group: 'Cserje', sku: 'no2105', method: 'Dugványozás', place: 'Mindkettő',
+        period: 'Május–július (zöld/félfás)', germMin: 0, germMax: 0, rootMin: 21, rootMax: 35, readyDays: 365,
+        light: 'Napos–félárnyék', soil: 'Üde, humuszos, enyhén savanyú', water: 'Magas', frost: 'Teljesen fagytűrő (-25 °C)',
+        note: 'C3–C5 konténerben értékesítve a legjövedelmezőbb.'
+      },
+      {
+        id: 'N-009', nameHu: 'Babérmeggy', nameBot: "Prunus laurocerasus 'Novita'",
+        group: 'Örökzöld', sku: 'no3108', method: 'Dugványozás', place: 'Mindkettő',
+        period: 'Július–szeptember', germMin: 0, germMax: 0, rootMin: 42, rootMax: 65, readyDays: 420,
+        light: 'Napos–árnyékos', soil: 'Átlagos, üde kerti talaj', water: 'Közepes', frost: 'Fagytűrő (-18 °C)',
+        note: 'Fiatal dugványokat első télen fóliasátorban célszerű tartani.'
+      },
+      {
+        id: 'N-010', nameHu: 'Rozmaring', nameBot: "Salvia rosmarinus 'Abraxas'",
+        group: 'Évelő / félcserje', sku: 'no1488', method: 'Dugványozás', place: 'Fedett',
+        period: 'Április–augusztus', germMin: 0, germMax: 0, rootMin: 24, rootMax: 38, readyDays: 190,
+        light: 'Teljes napfény', soil: 'Laza, jó vízelvezetésű', water: 'Alacsony', frost: 'Mérsékelten fagytűrő (-10 °C)',
+        note: 'Fóliasátorban biztonságosan teleltethető, gyorsan gyökeresedik.'
+      },
+      {
+        id: 'N-011', nameHu: 'Korallberkenye', nameBot: "Photinia × fraseri 'Red Robin'",
+        group: 'Örökzöld', sku: 'no3210', method: 'Dugványozás', place: 'Mindkettő',
+        period: 'Június–szeptember', germMin: 0, germMax: 0, rootMin: 40, rootMax: 70, readyDays: 390,
+        light: 'Napos–félárnyék', soil: 'Tápdús, enyhén savanyú–semleges', water: 'Közepes', frost: 'Jól fagytűrő (-15 °C)',
+        note: 'Lisztharmat ellen megelőző védelem javasolt hajtásinduláskor.'
+      },
+      {
+        id: 'N-012', nameHu: 'Japán sás', nameBot: "Carex morrowii 'Ice Dance'",
+        group: 'Díszfű', sku: 'no1545', method: 'Tőosztás', place: 'Mindkettő',
+        period: 'Március–május', germMin: 0, germMax: 0, rootMin: 20, rootMax: 30, readyDays: 140,
+        light: 'Félárnyék–árnyék', soil: 'Humuszos, üde', water: 'Közepes–magas', frost: 'Teljesen fagytűrő (-20 °C)',
+        note: 'Örökzöld díszfű, tőosztással gyorsan és biztosan szaporítható.'
+      }
+    ];
+
+    const DEFAULT_PROPAGATION = [
+      {
+        id: 'T-2026-001', plantId: 'N-001', method: 'Dugványozás', place: 'Fedett (Fóliasátor)',
+        startDate: '2026-08-20', startQty: 250, germStart: '2026-09-10', germEnd: '2026-09-25', emergedQty: 218,
+        prickDate: '2026-10-05', repot1Date: '2026-11-02', repot2Date: '',
+        plannedReadyDate: '2027-02-16', actualReadyDate: '', wasteQty: 14, status: 'Átültetésre vár',
+        note: 'Talajfűtött szaporítóasztalon szép gyökérzet.'
+      },
+      {
+        id: 'T-2026-002', plantId: 'N-003', method: 'Tőosztás', place: 'Szabadföld',
+        startDate: '2026-04-12', startQty: 120, germStart: '2026-04-26', germEnd: '2026-05-10', emergedQty: 112,
+        prickDate: '', repot1Date: '2026-04-12', repot2Date: '2026-06-20',
+        plannedReadyDate: '2026-09-09', actualReadyDate: '2026-09-05', wasteQty: 4, status: 'Értékesíthető',
+        note: 'Szép, erős bokrok C2-es konténerben.'
+      },
+      {
+        id: 'T-2026-003', plantId: 'N-005', method: 'Magvetés', place: 'Fedett (Fóliasátor)',
+        startDate: '2026-03-10', startQty: 300, germStart: '2026-03-25', germEnd: '2026-04-08', emergedQty: 246,
+        prickDate: '2026-04-20', repot1Date: '2026-05-15', repot2Date: '',
+        plannedReadyDate: '2026-08-07', actualReadyDate: '2026-08-12', wasteQty: 18, status: 'Értékesíthető',
+        note: 'Egyenletes kelés, szellőztetésre figyelni.'
+      },
+      {
+        id: 'T-2026-004', plantId: 'N-008', method: 'Dugványozás', place: 'Fedett (Fóliasátor)',
+        startDate: '2026-06-15', startQty: 180, germStart: '2026-07-08', germEnd: '2026-07-24', emergedQty: 142,
+        prickDate: '2026-08-01', repot1Date: '2026-09-10', repot2Date: '',
+        plannedReadyDate: '2027-06-15', actualReadyDate: '', wasteQty: 12, status: 'Folyamatban',
+        note: 'Téli védelem fűtetlen fóliában.'
+      }
+    ];
+
+    const DEFAULT_GROWING = [
+      {
+        id: 'TN-2026-001', plantId: 'N-004', source: 'Vásárolt dugvány (P9)', purchaseDate: '2026-04-05',
+        receivedQty: 200, condition: 'Kiváló, jól átszőtt', startPot: 9, targetPot: 14,
+        repotDate: '2026-04-10', medium: 'Tőzeg + perlit + lassú feltáródású műtrágya', place: 'Szabadföld',
+        acclimationDate: '2026-04-10', rootCheckDate: '2026-05-05', nextRepotDate: '2026-09-15',
+        nutrient: 'Osmocote Exact 5-6M (3g/L)', pinchDate: '2026-05-20', winterProtection: 'Téli takarás nem szükséges',
+        wasteQty: 8, plannedReadyDate: '2026-07-25', actualReadyDate: '2026-07-20', status: 'Értékesíthető',
+        note: 'CS14-es piaci méret elérve.'
+      },
+      {
+        id: 'TN-2026-002', plantId: 'N-009', source: 'Fiatal növény tálcás (72-es)', purchaseDate: '2026-09-02',
+        receivedQty: 150, condition: 'Jó, enyhén száraz', startPot: 5, targetPot: 15,
+        repotDate: '2026-09-04', medium: 'Általános faiskolai konténerföld', place: 'Fedett (Fóliasátor)',
+        acclimationDate: '2026-09-02', rootCheckDate: '2026-10-12', nextRepotDate: '2027-04-15',
+        nutrient: 'Indító lombtrágya', pinchDate: '2026-10-01', winterProtection: 'Fóliasátorban telel',
+        wasteQty: 5, plannedReadyDate: '2027-05-30', actualReadyDate: '', status: 'Folyamatban',
+        note: 'Március végén kikerülhet szabadföldre.'
+      }
+    ];
+
+    const DEFAULT_TASKS = [
+      {
+        id: 'F-001', batchId: 'T-2026-001', plantId: 'N-001', type: 'Átültetés',
+        description: 'P9-es cserepezés és első visszacsípés elvégzése', plannedDate: '2026-12-18',
+        doneDate: '', owner: 'András', place: 'Fedett (Fóliasátor)', priority: 'Sürgős', status: 'Nyitott'
+      },
+      {
+        id: 'F-002', batchId: 'TN-2026-002', plantId: 'N-009', type: 'Öntözés',
+        description: 'Téli ellenőrző öntözés a fóliasátorban (csak szükség szerint)', plannedDate: '2026-12-26',
+        doneDate: '', owner: 'Kati', place: 'Fedett (Fóliasátor)', priority: 'Magas', status: 'Nyitott'
+      },
+      {
+        id: 'F-003', batchId: 'T-2026-004', plantId: 'N-008', type: 'Növényvédelem',
+        description: 'Szürkepenész elleni állományellenőrzés és szellőztetés', plannedDate: '2026-12-29',
+        doneDate: '', owner: 'András', place: 'Fedett (Fóliasátor)', priority: 'Normál', status: 'Folyamatban'
+      },
+      {
+        id: 'F-004', batchId: 'T-2026-002', plantId: 'N-003', type: 'Metszés/visszacsípés',
+        description: 'Elszáradt virágszárak visszavágása', plannedDate: '2026-11-15',
+        doneDate: '2026-11-14', owner: 'Kati', place: 'Szabadföld', priority: 'Alacsony', status: 'Kész'
+      }
+    ];
+
+    const DEFAULT_PROTECTION = [
+      {
+        id: 'NV-001', date: '2026-10-12', plantId: 'N-001', place: 'Fedett (Fóliasátor)',
+        issue: 'Szürkepenész (Botrytis cinerea)', symptom: 'Hajtáscsúcson szürkés penészbevonat, párás idő után',
+        prevention: 'Reggeli intenzív szellőztetés, alsó öntözés, fertőzött részek kiszedése',
+        product: 'Switch 62.5 WG', active: 'Ciprodinil + fludioxonil', licenseNo: '04.2/305-2/2017. NÉBIH',
+        culture: 'Dísznövények (fedett)', dose: '10', doseUnit: 'g / 10 L', areaM2: 40, sprayL: 10,
+        maxTreat: 2, minInterval: 10, eviDays: 0, mviHours: 24, tankMix: 'Igazolt',
+        licenseCheckDate: '2026-09-01', sourceUrl: 'https://novenyvedoszerek.nebih.gov.hu',
+        result: 'Sikeres, terjedés megállt.'
+      },
+      {
+        id: 'NV-002', date: '2026-06-22', plantId: 'N-011', place: 'Szabadföld',
+        issue: 'Lisztharmat', symptom: 'Fehér lisztes bevonat a fiatal vörös leveleken',
+        prevention: 'Szellős térállás, esti lomböntözés kerülése',
+        product: 'Topas 100 EC', active: 'Penkonazol', licenseNo: '04.2/892-1/2018. NÉBIH',
+        culture: 'Dísznövények (szabadföld/fedett)', dose: '5', doseUnit: 'ml / 10 L', areaM2: 60, sprayL: 15,
+        maxTreat: 3, minInterval: 14, eviDays: 0, mviHours: 12, tankMix: 'Nem alkalmazható',
+        licenseCheckDate: '2026-06-01', sourceUrl: 'https://novenyvedoszerek.nebih.gov.hu',
+        result: 'Új hajtások tünetmentesek.'
+      },
+      {
+        id: 'NV-003', date: '2026-05-19', plantId: 'N-008', place: 'Szabadföld',
+        issue: 'Levéltetű kolónia', symptom: 'Hajtáscsúcsokon mézharmat, sodródó levelek',
+        prevention: 'Sárga ragacslapok, természetes ellenségek kímélése',
+        product: 'Mospilan 20 SG', active: 'Acetamiprid', licenseNo: '04.2/1450-3/2016. NÉBIH',
+        culture: 'Dísznövények', dose: '2', doseUnit: 'g / 10 L', areaM2: 50, sprayL: 10,
+        maxTreat: 2, minInterval: 14, eviDays: 0, mviHours: 24, tankMix: 'Nem igazolt – külön kijuttatás',
+        licenseCheckDate: '2026-05-10', sourceUrl: 'https://novenyvedoszerek.nebih.gov.hu',
+        result: 'Teljes gyérítés.'
+      }
+    ];
+
+    const DEFAULT_INVENTORY = [
+      { id: 'K-001', batchId: 'T-2026-001', plantId: 'N-001', startQty: 250, wasteQty: 14, unitCost: 310, salePrice: 1290, readyDate: '2027-02-16', soldQty: 0 },
+      { id: 'K-002', batchId: 'T-2026-002', plantId: 'N-003', startQty: 120, wasteQty: 4, unitCost: 420, salePrice: 1590, readyDate: '2026-09-05', soldQty: 68 },
+      { id: 'K-003', batchId: 'T-2026-003', plantId: 'N-005', startQty: 300, wasteQty: 18, unitCost: 260, salePrice: 1190, readyDate: '2026-08-12', soldQty: 190 },
+      { id: 'K-004', batchId: 'TN-2026-001', plantId: 'N-004', startQty: 200, wasteQty: 8, unitCost: 680, salePrice: 2190, readyDate: '2026-07-20', soldQty: 125 },
+      { id: 'K-005', batchId: 'TN-2026-002', plantId: 'N-009', startQty: 150, wasteQty: 5, unitCost: 750, salePrice: 2490, readyDate: '2027-05-30', soldQty: 0 }
+    ];
+
+    const SPRAY_PRESETS = [
+      { name: 'Switch 62.5 WG', issue: 'Szürkepenész', dose: 10, unit: 'g / 10 L', note: 'Oldd fel előbb kevés vízben. Fóliasátorban kiváló.' },
+      { name: 'Topas 100 EC', issue: 'Lisztharmat', dose: 5, unit: 'ml / 10 L', note: '25 °C felett csak esti permetezéssel!' },
+      { name: 'Mospilan 20 SG', issue: 'Levéltetű, pajzstetű', dose: 2, unit: 'g / 10 L', note: 'Felszívódó rovarölő, virágzáskor csak alkonyatkor.' },
+      { name: 'Karate Zeon 5 CS', issue: 'Rágó/szívó kártevők', dose: 2, unit: 'ml / 10 L', note: 'Kontakt hatás, alapos fedés szükséges.' },
+      { name: 'NeemAzal-T/S (Bio)', issue: 'Takácsatka, levéltetű', dose: 30, unit: 'ml / 10 L', note: 'Biológiai védelem, levélfonákot is permetezd.' },
+      { name: 'Káliszappan (Bio)', issue: 'Lemosó kezelés', dose: 20, unit: 'ml / 1 L', note: 'Használj lágy vizet a kicsapódás elkerülésére.' },
+      { name: 'Réz-szulfát (Cuproxat)', issue: 'Lomb-/baktériumos foltok', dose: 40, unit: 'ml / 10 L', note: 'Rézérzékeny fajoknál végezz próbapermetezést.' }
+    ];
+
+    // =========================================================================
+    // STATE & STORAGE
+    // =========================================================================
+    let state = {
+      activeTab: 'dashboard',
+      plants: [],
+      propagation: [],
+      growing: [],
+      tasks: [],
+      protection: [],
+      inventory: [],
+      plantSearch: '',
+      plantGroupFilter: 'all',
+      taskStatusFilter: 'all',
+      calcWater: 10,
+      calcDose: 10,
+      calcUnit: 'g / 10 L',
+      calcProductName: 'Switch 62.5 WG'
+    };
+
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.plants = Array.isArray(parsed.plants) && parsed.plants.length ? parsed.plants : structuredClone(DEFAULT_PLANTS);
+          state.propagation = Array.isArray(parsed.propagation) ? parsed.propagation : structuredClone(DEFAULT_PROPAGATION);
+          state.growing = Array.isArray(parsed.growing) ? parsed.growing : structuredClone(DEFAULT_GROWING);
+          state.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : structuredClone(DEFAULT_TASKS);
+          state.protection = Array.isArray(parsed.protection) ? parsed.protection : structuredClone(DEFAULT_PROTECTION);
+          state.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : structuredClone(DEFAULT_INVENTORY);
+        } else {
+          resetToDefaults(false);
+        }
+      } catch (e) {
+        console.error(e);
+        resetToDefaults(false);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          plants: state.plants,
+          propagation: state.propagation,
+          growing: state.growing,
+          tasks: state.tasks,
+          protection: state.protection,
+          inventory: state.inventory
+        }));
+        updateBadges();
+      } catch (e) {
+        showToast('Mentési hiba: ' + e.message, 'error');
+      }
+    }
+
+    function resetToDefaults(notify = true) {
+      state.plants = structuredClone(DEFAULT_PLANTS);
+      state.propagation = structuredClone(DEFAULT_PROPAGATION);
+      state.growing = structuredClone(DEFAULT_GROWING);
+      state.tasks = structuredClone(DEFAULT_TASKS);
+      state.protection = structuredClone(DEFAULT_PROTECTION);
+      state.inventory = structuredClone(DEFAULT_INVENTORY);
+      saveState();
+      render();
+      if (notify) showToast('Mintaadatok visszaállítva!');
+    }
+
+    function confirmResetData() {
+      openConfirm('Mintaadatok visszaállítása', 'Biztosan visszaállítod az összes modult az Excel munkafüzet alapadataira?', () => resetToDefaults(true));
+    }
+
+    function updateBadges() {
+      const s = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      s('badge-plants', state.plants.length);
+      s('badge-propagation', state.propagation.length);
+      s('badge-growing', state.growing.length);
+      s('badge-tasks', state.tasks.filter(t => t.status !== 'Kész').length);
+      s('badge-protection', state.protection.length);
+      s('badge-inventory', state.inventory.length);
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const fmtFt = (n) => new Intl.NumberFormat('hu-HU').format(Math.round(n || 0)) + ' Ft';
+    const uid = (prefix) => `${prefix}-${new Date().getFullYear()}-${String(Math.floor(100 + Math.random() * 900))}`;
+    const getPlant = (id) => state.plants.find(p => p.id === id) || { id: id || '-', nameHu: 'Ismeretlen', nameBot: '', readyDays: 180 };
+
+    function addDays(dateStr, days) {
+      if (!dateStr || !days) return '';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + Number(days));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function calcDelayDays(plannedDate, doneDate, status) {
+      if (!plannedDate) return 0;
+      const p = new Date(plannedDate + 'T00:00:00');
+      const ref = (status === 'Kész' && doneDate) ? new Date(doneDate + 'T00:00:00') : new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00');
+      const diff = Math.floor((ref - p) / (1000 * 60 * 60 * 24));
+      return diff > 0 ? diff : 0;
+    }
+
+    function plantOptionsHtml(selectedId) {
+      return state.plants.map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.id)} – ${esc(p.nameHu)} (${esc(p.nameBot)})</option>`).join('');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-red-700' : 'bg-emerald-700';
+      el.className = `${cls} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 fade-in`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+      c.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const r = document.getElementById('modal-root');
+      r.classList.remove('hidden'); r.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      const r = document.getElementById('modal-root');
+      r.classList.add('hidden'); r.classList.remove('flex');
+    }
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      const r = document.getElementById('confirm-root');
+      r.classList.remove('hidden'); r.classList.add('flex');
+    }
+    function resolveConfirm(ok) {
+      const r = document.getElementById('confirm-root');
+      r.classList.add('hidden'); r.classList.remove('flex');
+      if (ok && confirmCallback) confirmCallback();
+      confirmCallback = null;
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.toggle('hidden');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (window.innerWidth < 1024 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) toggleMobileMenu();
+      render();
+    }
+
+    // =========================================================================
+    // CSV / JSON EXPORT
+    // =========================================================================
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+    function toCSV(headers, rows) {
+      const e = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      return '\uFEFF' + [headers.map(e).join(';'), ...rows.map(r => r.map(e).join(';'))].join('\r\n');
+    }
+    function exportCurrentModuleCSV() {
+      const t = state.activeTab;
+      if (t === 'plants' || t === 'dashboard') {
+        downloadBlob(toCSV(
+          ['Növény ID', 'Magyar név', 'Botanikai név', 'Csoport', 'Cikkszám', 'Szaporítás', 'Hely', 'Időszak', 'Csírázás min', 'Csírázás max', 'Gyök. min', 'Gyök. max', 'Értékesíthető nap', 'Fény', 'Talaj', 'Víz', 'Fagytűrés', 'Megjegyzés'],
+          state.plants.map(p => [p.id, p.nameHu, p.nameBot, p.group, p.sku, p.method, p.place, p.period, p.germMin, p.germMax, p.rootMin, p.rootMax, p.readyDays, p.light, p.soil, p.water, p.frost, p.note])
+        ), 'kerteszetmester_novenyadatbazis.csv', 'text/csv;charset=utf-8;');
+      } else if (t === 'propagation') {
+        downloadBlob(toCSV(
+          ['Tétel ID', 'Növény', 'Mód', 'Hely', 'Indítás', 'Indított db', 'Kikelt/megeredt', 'Eredmény %', 'Tűzdelés', '1. átült.', '2. átült.', 'Tervezett eladható', 'Tényleges eladható', 'Selejt', 'Eladható db', 'Státusz'],
+          state.propagation.map(r => [r.id, getPlant(r.plantId).nameHu, r.method, r.place, r.startDate, r.startQty, r.emergedQty, r.startQty ? Math.round(r.emergedQty / r.startQty * 100) + '%' : '0%', r.prickDate, r.repot1Date, r.repot2Date, r.plannedReadyDate, r.actualReadyDate, r.wasteQty, Math.max(0, r.emergedQty - r.wasteQty), r.status])
+        ), 'kerteszetmester_szaporitas.csv', 'text/csv;charset=utf-8;');
+      } else if (t === 'growing') {
+        downloadBlob(toCSV(
+          ['Tétel ID', 'Növény', 'Forrás', 'Beszerzés', 'Beérkezett db', 'Állapot', 'Kiind. cserép', 'Cél cserép', 'Átültetés', 'Közeg', 'Hely', 'Selejt', 'Eladható db', 'Tervezett eladható', 'Státusz'],
+          state.growing.map(g => [g.id, getPlant(g.plantId).nameHu, g.source, g.purchaseDate, g.receivedQty, g.condition, g.startPot, g.targetPot, g.repotDate, g.medium, g.place, g.wasteQty, Math.max(0, g.receivedQty - g.wasteQty), g.plannedReadyDate, g.status])
+        ), 'kerteszetmester_tovabbneveles.csv', 'text/csv;charset=utf-8;');
+      } else if (t === 'tasks') {
+        downloadBlob(toCSV(
+          ['Feladat ID', 'Tétel ID', 'Növény', 'Típus', 'Leírás', 'Tervezett dátum', 'Elvégzés dátuma', 'Felelős', 'Hely', 'Prioritás', 'Státusz', 'Késés (nap)'],
+          state.tasks.map(tk => [tk.id, tk.batchId, getPlant(tk.plantId).nameHu, tk.type, tk.description, tk.plannedDate, tk.doneDate, tk.owner, tk.place, tk.priority, tk.status, calcDelayDays(tk.plannedDate, tk.doneDate, tk.status)])
+        ), 'kerteszetmester_munkanaptar.csv', 'text/csv;charset=utf-8;');
+      } else if (t === 'protection') {
+        downloadBlob(toCSV(
+          ['Dátum', 'Növény', 'Hely', 'Károsító', 'Tünet', 'Készítmény', 'Hatóanyag', 'Engedélyszám', 'Dózis', 'Terület m2', 'Permetlé L', 'ÉVI nap', 'MVI óra', 'Tankkeverék', 'Eredmény'],
+          state.protection.map(p => [p.date, getPlant(p.plantId).nameHu, p.place, p.issue, p.symptom, p.product, p.active, p.licenseNo, `${p.dose} ${p.doseUnit}`, p.areaM2, p.sprayL, p.eviDays, p.mviHours, p.tankMix, p.result])
+        ), 'kerteszetmester_novenyvedelem.csv', 'text/csv;charset=utf-8;');
+      } else if (t === 'inventory') {
+        downloadBlob(toCSV(
+          ['Tétel ID', 'Növény', 'Indított db', 'Selejt db', 'Eladható db', 'Egység önköltség', 'Összes önköltség', 'Eladási ár', 'Várható árbevétel', 'Várható nyereség', 'Eladott db', 'Készleten db'],
+          state.inventory.map(i => {
+            const sellable = Math.max(0, i.startQty - i.wasteQty);
+            const totalCost = sellable * i.unitCost;
+            const rev = sellable * i.salePrice;
+            return [i.batchId, getPlant(i.plantId).nameHu, i.startQty, i.wasteQty, sellable, i.unitCost, totalCost, i.salePrice, rev, rev - totalCost, i.soldQty, Math.max(0, sellable - i.soldQty)];
+          })
+        ), 'kerteszetmester_keszlet_koltseg.csv', 'text/csv;charset=utf-8;');
+      } else {
+        showToast('Válassz táblázatos modult az exportáláshoz, vagy használd a JSON mentést!', 'info');
+        return;
+      }
+      showToast('Excel-kompatibilis CSV letöltés elindult!');
+    }
+
+    function exportAllJSON() {
+      downloadBlob(JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        plants: state.plants, propagation: state.propagation, growing: state.growing,
+        tasks: state.tasks, protection: state.protection, inventory: state.inventory
+      }, null, 2), 'kerteszetmester_teljes_mentes.json', 'application/json');
+      showToast('Teljes biztonsági mentés (.json) letöltve!');
+    }
+
+    // =========================================================================
+    // RENDER HELPERS
+    // =========================================================================
+    function render() {
+      const c = document.getElementById('module-content');
+      if (state.activeTab === 'dashboard') c.innerHTML = renderDashboard();
+      else if (state.activeTab === 'plants') c.innerHTML = renderPlants();
+      else if (state.activeTab === 'propagation') c.innerHTML = renderPropagation();
+      else if (state.activeTab === 'growing') c.innerHTML = renderGrowing();
+      else if (state.activeTab === 'tasks') c.innerHTML = renderTasks();
+      else if (state.activeTab === 'protection') c.innerHTML = renderProtection();
+      else if (state.activeTab === 'calculator') c.innerHTML = renderCalculator();
+      else if (state.activeTab === 'inventory') c.innerHTML = renderInventory();
+      updateBadges();
+      lucide.createIcons();
+    }
+
+    function headerHtml(icon, title, subtitle, actions = '') {
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 border border-emerald-200 text-emerald-800 flex items-center justify-center shrink-0">
+              <i data-lucide="${icon}" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">${title}</h2>
+              <p class="text-sm text-slate-600 mt-0.5">${subtitle}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">${actions}</div>
+        </div>
+      `;
+    }
+
+    function statusChip(st) {
+      const map = {
+        'Tervezett': 'bg-slate-100 text-slate-700 border-slate-200',
+        'Folyamatban': 'bg-sky-50 text-sky-800 border-sky-200',
+        'Kelés / gyökeresedés': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+        'Tűzdelésre vár': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Átültetésre vár': 'bg-orange-50 text-orange-800 border-orange-200',
+        'Értékesíthető': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Eladva': 'bg-slate-200 text-slate-700 border-slate-300',
+        'Nyitott': 'bg-sky-50 text-sky-800 border-sky-200',
+        'Kész': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Elhalasztva': 'bg-slate-100 text-slate-600 border-slate-300'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[st] || 'bg-slate-100 text-slate-700 border-slate-200'}">${esc(st)}</span>`;
+    }
+
+    // =========================================================================
+    // 1. VEZÉRLŐPULT
+    // =========================================================================
+    function renderDashboard() {
+      const activeProp = state.propagation.filter(p => !['Eladva', 'Értékesíthető'].includes(p.status)).length;
+      const activeGrow = state.growing.filter(g => !['Eladva', 'Értékesíthető'].includes(g.status)).length;
+      const overdueTasks = state.tasks.filter(t => t.status !== 'Kész' && calcDelayDays(t.plannedDate, t.doneDate, t.status) > 0);
+      const totalSellable = state.inventory.reduce((s, i) => s + Math.max(0, i.startQty - i.wasteQty), 0);
+      const totalProfit = state.inventory.reduce((s, i) => {
+        const sell = Math.max(0, i.startQty - i.wasteQty);
+        return s + (sell * (i.salePrice - i.unitCost));
+      }, 0);
+
+      return `
+        ${headerHtml('layout-dashboard', 'Vezérlőpult / Áttekintés', 'Teljes körű kertészeti állapotkép a szaporításról, továbbnevelésről, feladatokról és pénzügyekről')}
+
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+          <div onclick="switchTab('plants')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition">
+            <div class="text-xs font-medium text-slate-500 flex items-center justify-between">Aktív növényfajták <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i></div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-2">${state.plants.length} db</div>
+          </div>
+          <div onclick="switchTab('propagation')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition">
+            <div class="text-xs font-medium text-slate-500 flex items-center justify-between">Aktív szaporítás <i data-lucide="scissors" class="w-4 h-4 text-sky-600"></i></div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-2">${activeProp} tétel</div>
+          </div>
+          <div onclick="switchTab('growing')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition">
+            <div class="text-xs font-medium text-slate-500 flex items-center justify-between">Továbbnevelés alatt <i data-lucide="flower-2" class="w-4 h-4 text-indigo-600"></i></div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-2">${activeGrow} tétel</div>
+          </div>
+          <div onclick="switchTab('tasks')" class="cursor-pointer bg-white rounded-2xl border ${overdueTasks.length ? 'border-red-300 bg-red-50/40' : 'border-slate-200'} p-4 shadow-sm hover:border-red-400 transition">
+            <div class="text-xs font-medium ${overdueTasks.length ? 'text-red-700' : 'text-slate-500'} flex items-center justify-between">Lejárt / késő feladat <i data-lucide="alert-circle" class="w-4 h-4 ${overdueTasks.length ? 'text-red-600' : 'text-slate-400'}"></i></div>
+            <div class="text-2xl font-extrabold ${overdueTasks.length ? 'text-red-700' : 'text-slate-900'} mt-2">${overdueTasks.length} db</div>
+          </div>
+          <div onclick="switchTab('inventory')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition">
+            <div class="text-xs font-medium text-slate-500 flex items-center justify-between">Összes eladható <i data-lucide="package" class="w-4 h-4 text-emerald-600"></i></div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-2">${totalSellable.toLocaleString('hu-HU')} db</div>
+          </div>
+          <div onclick="switchTab('inventory')" class="cursor-pointer bg-gradient-to-br from-emerald-600 to-emerald-800 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition">
+            <div class="text-xs font-medium text-emerald-100 flex items-center justify-between">Várható fedezet <i data-lucide="trending-up" class="w-4 h-4 text-emerald-200"></i></div>
+            <div class="text-xl font-extrabold mt-2">${fmtFt(totalProfit)}</div>
+          </div>
+        </div>
+
+        <!-- Two Column Overview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-600"></i> Sürgős / nyitott teendők</h3>
+              <button onclick="switchTab('tasks')" class="text-xs font-semibold text-emerald-700 hover:underline">Összes megtekintése →</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.tasks.filter(t => t.status !== 'Kész').slice(0, 5).map(t => {
+                const delay = calcDelayDays(t.plannedDate, t.doneDate, t.status);
+                return `
+                  <div class="p-3 rounded-xl border ${delay > 0 ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-slate-50/60'} flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-sm text-slate-900 truncate">${esc(t.type)} – ${esc(getPlant(t.plantId).nameHu)}</div>
+                      <div class="text-xs text-slate-600 truncate">${esc(t.description)}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-xs font-semibold ${delay > 0 ? 'text-red-700' : 'text-slate-700'}">${esc(t.plannedDate)}</div>
+                      ${delay > 0 ? `<span class="text-[11px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">${delay} nap késés</span>` : `<span class="text-[11px] text-slate-500">${esc(t.priority)}</span>`}
+                    </div>
+                  </div>
+                `;
+              }).join('') || '<p class="text-sm text-slate-500">Nincs nyitott feladat.</p>'}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="sprout" class="w-4 h-4 text-emerald-600"></i> Legutóbbi szaporítási tételek</h3>
+              <button onclick="switchTab('propagation')" class="text-xs font-semibold text-emerald-700 hover:underline">Tételek kezelése →</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.propagation.slice(0, 4).map(r => {
+                const pct = r.startQty > 0 ? Math.round((r.emergedQty / r.startQty) * 100) : 0;
+                return `
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-semibold text-sm text-slate-900">${esc(r.id)} · ${esc(getPlant(r.plantId).nameHu)}</div>
+                      <div class="text-xs text-slate-500">${esc(r.method)} · ${esc(r.place)} · Indítva: ${esc(r.startDate)}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold text-emerald-700">${pct}%</div>
+                      ${statusChip(r.status)}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. NÖVÉNYADATBÁZIS
+    // =========================================================================
+    function renderPlants() {
+      const groups = ['all', ...new Set(state.plants.map(p => p.group))];
+      const q = state.plantSearch.toLowerCase().trim();
+      const filtered = state.plants.filter(p => {
+        const gOk = state.plantGroupFilter === 'all' || p.group === state.plantGroupFilter;
+        const qOk = !q || [p.id, p.nameHu, p.nameBot, p.sku, p.method, p.group].some(v => (v || '').toLowerCase().includes(q));
+        return gOk && qOk;
+      });
+
+      return `
+        ${headerHtml('book-open', 'Növényadatbázis (Gardencentrum katalógus)', 'Növényazonosítók, katalógus cikkszámok, szaporítási és csírázási/gyökeresedési adatok', `
+          <button onclick="openPlantModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új növény
+          </button>
+        `)}
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" value="${esc(state.plantSearch)}" oninput="state.plantSearch=this.value; render();" placeholder="Keresés ID, név, botanikai név vagy cikkszám szerint..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+          </div>
+          <select onchange="state.plantGroupFilter=this.value; render();" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800">
+            ${groups.map(g => `<option value="${esc(g)}" ${state.plantGroupFilter === g ? 'selected' : ''}>${g === 'all' ? 'Összes növénycsoport' : esc(g)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          ${filtered.map(p => `
+            <article class="bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 shadow-sm hover:shadow-md transition p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${esc(p.id)}</span>
+                    ${p.sku ? `<span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${esc(p.sku)}</span>` : ''}
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${esc(p.group)}</span>
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-base leading-snug">${esc(p.nameHu)}</h3>
+                  <p class="text-xs italic text-slate-500 truncate">${esc(p.nameBot)}</p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openPlantModal('${p.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button onclick="deletePlant('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div class="space-y-1.5 text-xs text-slate-700 flex-1 border-t border-slate-100 pt-3">
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Szaporítás:</span><span class="font-medium text-right">${esc(p.method)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Hely:</span><span class="font-medium text-right">${esc(p.place)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Időszak:</span><span class="font-medium text-right">${esc(p.period)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Csírázás / Gyök.:</span><span class="font-medium text-right">${p.germMax ? `${p.germMin}–${p.germMax} nap` : '-'} / ${p.rootMax ? `${p.rootMin}–${p.rootMax} nap` : '-'}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Fény / Víz:</span><span class="font-medium text-right">${esc(p.light)} · ${esc(p.water)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Fagytűrés:</span><span class="font-medium text-right text-sky-700">${esc(p.frost)}</span></div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500 truncate pr-2">${esc(p.note || '')}</span>
+                <span class="shrink-0 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">~${p.readyDays} nap</span>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openPlantModal(id = null) {
+      const nextId = `N-${String(state.plants.length + 1).padStart(3, '0')}`;
+      const p = id ? state.plants.find(x => x.id === id) : {
+        id: nextId, nameHu: '', nameBot: '', group: 'Évelő', sku: '', method: 'Dugványozás', place: 'Mindkettő',
+        period: '', germMin: 0, germMax: 0, rootMin: 21, rootMax: 35, readyDays: 180,
+        light: 'Napos', soil: 'Jó vízáteresztésű', water: 'Közepes', frost: '', note: ''
+      };
+      openModal(id ? `Növény szerkesztése (${p.id})` : 'Új növény felvétele', `
+        <form onsubmit="savePlantForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény ID *</label><input name="id" required value="${esc(p.id)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Katalógus cikkszám (pl. no1460)</label><input name="sku" value="${esc(p.sku)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Magyar név *</label><input name="nameHu" required value="${esc(p.nameHu)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Botanikai név / fajta</label><input name="nameBot" value="${esc(p.nameBot)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 italic" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növénycsoport</label>
+            <select name="group" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Évelő', 'Évelő / félcserje', 'Díszfű', 'Cserje', 'Örökzöld', 'Fa'].map(g => `<option ${p.group === g ? 'selected' : ''}>${g}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Szaporítási mód</label><input name="method" value="${esc(p.method)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Termesztési hely</label>
+            <select name="place" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Szabadföld', 'Fedett', 'Mindkettő'].map(m => `<option ${p.place === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Vetés/szaporítás időszak</label><input name="period" value="${esc(p.period)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Csír. min nap</label><input type="number" name="germMin" value="${p.germMin}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Csír. max nap</label><input type="number" name="germMax" value="${p.germMax}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Gyök. min nap</label><input type="number" name="rootMin" value="${p.rootMin}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Gyök. max nap</label><input type="number" name="rootMax" value="${p.rootMax}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Értékesíthetővé válás (becsült nap)</label><input type="number" name="readyDays" value="${p.readyDays}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Fényigény</label><input name="light" value="${esc(p.light)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Talaj / közeg</label><input name="soil" value="${esc(p.soil)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Vízigény</label><input name="water" value="${esc(p.water)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Téli fagytűrés</label><input name="frost" value="${esc(p.frost)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Megjegyzés / technológia</label><textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300">${esc(p.note)}</textarea></div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePlantForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      ['germMin', 'germMax', 'rootMin', 'rootMax', 'readyDays'].forEach(k => obj[k] = Number(obj[k]) || 0);
+      if (oldId) {
+        const idx = state.plants.findIndex(x => x.id === oldId);
+        if (idx > -1) state.plants[idx] = obj;
+      } else {
+        state.plants.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Növény elmentve!');
+    }
+    function deletePlant(id) {
+      openConfirm('Növény törlése', 'Biztosan törlöd ezt a növényt?', () => {
+        state.plants = state.plants.filter(x => x.id !== id);
+        saveState(); render(); showToast('Növény törölve.');
+      });
+    }
+
+    // =========================================================================
+    // 3. SZAPORÍTÁSI TÉTELEK
+    // =========================================================================
+    function renderPropagation() {
+      return `
+        ${headerHtml('scissors', 'Szaporítási tételek', 'Magvetés, dugványozás és tőosztás automatikus eredmény %-kal és tervezett értékesíthetőséggel', `
+          <button onclick="openPropagationModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új szaporítási tétel
+          </button>
+        `)}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3.5">Tétel / Növény</th>
+                  <th class="px-4 py-3.5">Mód / Hely</th>
+                  <th class="px-4 py-3.5">Indítás / Kelés</th>
+                  <th class="px-4 py-3.5 text-right">Indított / Kikelt</th>
+                  <th class="px-4 py-3.5 w-32">Eredmény %</th>
+                  <th class="px-4 py-3.5 text-right">Selejt / Eladható</th>
+                  <th class="px-4 py-3.5">Eladható dátum</th>
+                  <th class="px-4 py-3.5">Státusz</th>
+                  <th class="px-4 py-3.5 text-right">Műveletek</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.propagation.map(r => {
+                  const pct = r.startQty > 0 ? Math.min(100, Math.round((r.emergedQty / r.startQty) * 100)) : 0;
+                  const sellable = Math.max(0, r.emergedQty - r.wasteQty);
+                  return `
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="px-4 py-3.5">
+                        <div class="font-mono text-xs font-bold text-slate-500">${esc(r.id)}</div>
+                        <div class="font-semibold text-slate-900">${esc(getPlant(r.plantId).nameHu)}</div>
+                      </td>
+                      <td class="px-4 py-3.5 text-xs">
+                        <div class="font-semibold text-emerald-800">${esc(r.method)}</div>
+                        <div class="text-slate-500">${esc(r.place)}</div>
+                      </td>
+                      <td class="px-4 py-3.5 text-xs text-slate-600">
+                        <div>Indítás: <strong>${esc(r.startDate)}</strong></div>
+                        <div>Tűzd.: ${esc(r.prickDate || '-')} · 1. átült.: ${esc(r.repot1Date || '-')}</div>
+                      </td>
+                      <td class="px-4 py-3.5 text-right tabular-nums">
+                        <span class="font-bold text-slate-900">${r.emergedQty}</span>
+                        <span class="text-slate-400"> / ${r.startQty}</span>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <div class="text-xs font-bold mb-1 ${pct >= 80 ? 'text-emerald-700' : pct >= 60 ? 'text-amber-700' : 'text-red-700'}">${pct}%</div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full ${pct >= 80 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'}" style="width:${pct}%"></div>
+                        </div>
+                      </td>
+                      <td class="px-4 py-3.5 text-right tabular-nums text-xs">
+                        <div class="text-red-600">-${r.wasteQty} db</div>
+                        <div class="font-bold text-slate-900">${sellable} db</div>
+                      </td>
+                      <td class="px-4 py-3.5 text-xs">
+                        <div>Terv.: ${esc(r.plannedReadyDate || '-')}</div>
+                        ${r.actualReadyDate ? `<div class="text-emerald-700 font-semibold">Tényl.: ${esc(r.actualReadyDate)}</div>` : ''}
+                      </td>
+                      <td class="px-4 py-3.5">${statusChip(r.status)}</td>
+                      <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                        <button onclick="openPropagationModal('${r.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deletePropagation('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPropagationModal(id = null) {
+      const r = id ? state.propagation.find(x => x.id === id) : {
+        id: uid('T'), plantId: state.plants[0]?.id || '', method: 'Dugványozás', place: 'Fedett (Fóliasátor)',
+        startDate: new Date().toISOString().slice(0, 10), startQty: 100, germStart: '', germEnd: '', emergedQty: 0,
+        prickDate: '', repot1Date: '', repot2Date: '', plannedReadyDate: '', actualReadyDate: '', wasteQty: 0,
+        status: 'Tervezett', note: ''
+      };
+      openModal(id ? `Szaporítási tétel szerkesztése (${r.id})` : 'Új szaporítási tétel', `
+        <form onsubmit="savePropagationForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tétel ID *</label><input name="id" required value="${esc(r.id)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény *</label><select name="plantId" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${plantOptionsHtml(r.plantId)}</select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Szaporítási mód</label>
+            <select name="method" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Magvetés', 'Dugványozás', 'Tőosztás'].map(m => `<option ${r.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Termesztési hely</label>
+            <select name="place" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Fedett (Fóliasátor)', 'Szabadföld'].map(m => `<option ${r.place === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Indítás dátuma *</label><input type="date" name="startDate" required value="${esc(r.startDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Indított db / mag</label><input type="number" min="0" name="startQty" value="${r.startQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kelés/gyökeresedés kezdete</label><input type="date" name="germStart" value="${esc(r.germStart)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kelés/gyökeresedés vége</label><input type="date" name="germEnd" value="${esc(r.germEnd)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kikelt / megeredt db</label><input type="number" min="0" name="emergedQty" value="${r.emergedQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Selejt / veszteség db</label><input type="number" min="0" name="wasteQty" value="${r.wasteQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tűzdelés dátuma</label><input type="date" name="prickDate" value="${esc(r.prickDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Első átültetés</label><input type="date" name="repot1Date" value="${esc(r.repot1Date)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tervezett értékesíthető (üres=auto)</label><input type="date" name="plannedReadyDate" value="${esc(r.plannedReadyDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tényleges értékesíthető dátum</label><input type="date" name="actualReadyDate" value="${esc(r.actualReadyDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Státusz</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Tervezett', 'Folyamatban', 'Kelés / gyökeresedés', 'Tűzdelésre vár', 'Átültetésre vár', 'Értékesíthető', 'Eladva'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Második átültetés</label><input type="date" name="repot2Date" value="${esc(r.repot2Date)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Megjegyzés</label><textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300">${esc(r.note)}</textarea></div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePropagationForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      ['startQty', 'emergedQty', 'wasteQty'].forEach(k => obj[k] = Number(obj[k]) || 0);
+      if (!obj.plannedReadyDate && obj.startDate) {
+        obj.plannedReadyDate = addDays(obj.startDate, getPlant(obj.plantId).readyDays || 180);
+      }
+      if (oldId) {
+        const idx = state.propagation.findIndex(x => x.id === oldId);
+        if (idx > -1) state.propagation[idx] = obj;
+      } else {
+        state.propagation.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Szaporítási tétel elmentve!');
+    }
+    function deletePropagation(id) {
+      openConfirm('Tétel törlése', 'Biztosan törlöd ezt a szaporítási tételt?', () => {
+        state.propagation = state.propagation.filter(x => x.id !== id);
+        saveState(); render(); showToast('Tétel törölve.');
+      });
+    }
+
+    // =========================================================================
+    // 4. TOVÁBBNEVELÉS (Fiatal növény / vásárolt dugvány)
+    // =========================================================================
+    function renderGrowing() {
+      return `
+        ${headerHtml('flower-2', 'Továbbnevelés (Fiatal növény / vásárolt dugvány)', 'Beszerzett palánták és tálcás dugványok akklimatizálása, átcserepezése és teleltetése', `
+          <button onclick="openGrowingModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új továbbnevelési tétel
+          </button>
+        `)}
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          ${state.growing.map(g => {
+            const sellable = Math.max(0, g.receivedQty - g.wasteQty);
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${esc(g.id)}</span>
+                      ${statusChip(g.status)}
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base">${esc(getPlant(g.plantId).nameHu)}</h3>
+                    <p class="text-xs text-slate-500">Forrás: ${esc(g.source)} · Beérkezett: ${esc(g.purchaseDate)}</p>
+                  </div>
+                  <div class="flex gap-1">
+                    <button onclick="openGrowingModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deleteGrowing('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 rounded-xl p-3 border border-slate-200/80 mb-3">
+                  <div><span class="text-slate-500 block">Mennyiség</span><strong class="text-slate-900">${sellable} / ${g.receivedQty} db</strong> <span class="text-red-600">(-${g.wasteQty})</span></div>
+                  <div><span class="text-slate-500 block">Cserépátmérő</span><strong class="text-emerald-700">${g.startPot} cm → ${g.targetPot} cm</strong></div>
+                  <div><span class="text-slate-500 block">Hely</span><strong class="text-slate-900">${esc(g.place)}</strong></div>
+                  <div><span class="text-slate-500 block">Átültetés</span><strong>${esc(g.repotDate || '-')}</strong></div>
+                  <div><span class="text-slate-500 block">Köv. átültetés</span><strong>${esc(g.nextRepotDate || '-')}</strong></div>
+                  <div><span class="text-slate-500 block">Visszacsípés</span><strong>${esc(g.pinchDate || '-')}</strong></div>
+                </div>
+                <div class="space-y-1 text-xs text-slate-700">
+                  <div><strong>Közeg:</strong> ${esc(g.medium)}</div>
+                  <div><strong>Tápanyag:</strong> ${esc(g.nutrient || '-')} · <strong>Teleltetés:</strong> ${esc(g.winterProtection || '-')}</div>
+                  <div><strong>Értékesíthető (terv./tényl.):</strong> <span class="text-emerald-700 font-semibold">${esc(g.plannedReadyDate || '-')}</span> / ${esc(g.actualReadyDate || '-')}</div>
+                  ${g.note ? `<div class="text-slate-500 italic pt-1">${esc(g.note)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openGrowingModal(id = null) {
+      const g = id ? state.growing.find(x => x.id === id) : {
+        id: uid('TN'), plantId: state.plants[0]?.id || '', source: '', purchaseDate: new Date().toISOString().slice(0, 10),
+        receivedQty: 100, condition: 'Kiváló', startPot: 9, targetPot: 14, repotDate: '', medium: '', place: 'Fedett (Fóliasátor)',
+        acclimationDate: '', rootCheckDate: '', nextRepotDate: '', nutrient: '', pinchDate: '', winterProtection: '',
+        wasteQty: 0, plannedReadyDate: '', actualReadyDate: '', status: 'Folyamatban', note: ''
+      };
+      openModal(id ? `Továbbnevelés szerkesztése (${g.id})` : 'Új továbbnevelési tétel', `
+        <form onsubmit="saveGrowingForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tétel ID *</label><input name="id" required value="${esc(g.id)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény *</label><select name="plantId" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${plantOptionsHtml(g.plantId)}</select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Beszerzés forrása</label><input name="source" value="${esc(g.source)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Beszerzés dátuma</label><input type="date" name="purchaseDate" value="${esc(g.purchaseDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Beérkezett db</label><input type="number" name="receivedQty" value="${g.receivedQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Selejt / veszteség db</label><input type="number" name="wasteQty" value="${g.wasteQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kiind. cserép (cm)</label><input type="number" name="startPot" value="${g.startPot}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Cél cserép (cm)</label><input type="number" name="targetPot" value="${g.targetPot}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Termesztési hely</label>
+            <select name="place" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Fedett (Fóliasátor)', 'Szabadföld'].map(m => `<option ${g.place === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Átültetés dátuma</label><input type="date" name="repotDate" value="${esc(g.repotDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Visszacsípés / metszés</label><input type="date" name="pinchDate" value="${esc(g.pinchDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Köv. átültetés</label><input type="date" name="nextRepotDate" value="${esc(g.nextRepotDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Státusz</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Tervezett', 'Folyamatban', 'Átültetésre vár', 'Értékesíthető', 'Eladva'].map(s => `<option ${g.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Közeg / földkeverék</label><input name="medium" value="${esc(g.medium)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tápanyag / kezelés</label><input name="nutrient" value="${esc(g.nutrient)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tervezett értékesíthető</label><input type="date" name="plannedReadyDate" value="${esc(g.plannedReadyDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Teleltetés / védelem</label><input name="winterProtection" value="${esc(g.winterProtection)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Megjegyzés</label><textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300">${esc(g.note)}</textarea></div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveGrowingForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      ['receivedQty', 'wasteQty', 'startPot', 'targetPot'].forEach(k => obj[k] = Number(obj[k]) || 0);
+      if (oldId) {
+        const idx = state.growing.findIndex(x => x.id === oldId);
+        if (idx > -1) state.growing[idx] = { ...state.growing[idx], ...obj };
+      } else {
+        state.growing.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Továbbnevelési tétel elmentve!');
+    }
+    function deleteGrowing(id) {
+      openConfirm('Tétel törlése', 'Biztosan törlöd ezt a továbbnevelési tételt?', () => {
+        state.growing = state.growing.filter(x => x.id !== id);
+        saveState(); render(); showToast('Tétel törölve.');
+      });
+    }
+
+    // =========================================================================
+    // 5. MUNKANAPTÁR (automatikus késéskövetéssel)
+    // =========================================================================
+    function renderTasks() {
+      const filtered = state.tasks.filter(t => state.taskStatusFilter === 'all' || t.status === state.taskStatusFilter);
+      return `
+        ${headerHtml('calendar-clock', 'Munkanaptár', 'Feladatkezelő automatikus késés (nap) számítással és sürgős kiemeléssel', `
+          <select onchange="state.taskStatusFilter=this.value; render();" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="all" ${state.taskStatusFilter === 'all' ? 'selected' : ''}>Összes státusz</option>
+            <option value="Nyitott" ${state.taskStatusFilter === 'Nyitott' ? 'selected' : ''}>Nyitott</option>
+            <option value="Folyamatban" ${state.taskStatusFilter === 'Folyamatban' ? 'selected' : ''}>Folyamatban</option>
+            <option value="Kész" ${state.taskStatusFilter === 'Kész' ? 'selected' : ''}>Kész</option>
+          </select>
+          <button onclick="openTaskModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új feladat
+          </button>
+        `)}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3.5">Feladat / Tétel</th>
+                  <th class="px-4 py-3.5">Típus &amp; Leírás</th>
+                  <th class="px-4 py-3.5">Tervezett / Elvégzett</th>
+                  <th class="px-4 py-3.5">Késés (nap)</th>
+                  <th class="px-4 py-3.5">Felelős / Prioritás</th>
+                  <th class="px-4 py-3.5">Státusz</th>
+                  <th class="px-4 py-3.5 text-right">Műveletek</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.map(t => {
+                  const delay = calcDelayDays(t.plannedDate, t.doneDate, t.status);
+                  const isLate = delay > 0 && t.status !== 'Kész';
+                  return `
+                    <tr class="${isLate ? 'bg-red-50/60' : 'hover:bg-slate-50/70'} transition">
+                      <td class="px-4 py-3.5">
+                        <div class="font-mono text-xs font-bold text-slate-500">${esc(t.id)} · ${esc(t.batchId || '-')}</div>
+                        <div class="font-semibold text-slate-900">${esc(getPlant(t.plantId).nameHu)}</div>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <div class="font-semibold text-emerald-800 text-xs">${esc(t.type)}</div>
+                        <div class="text-xs text-slate-700">${esc(t.description)}</div>
+                      </td>
+                      <td class="px-4 py-3.5 text-xs">
+                        <div>Terv.: <strong>${esc(t.plannedDate)}</strong></div>
+                        <div class="text-slate-500">Kész: ${esc(t.doneDate || '-')}</div>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        ${delay > 0 ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${t.status === 'Kész' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}"><i data-lucide="alert-triangle" class="w-3 h-3"></i> ${delay} nap</span>` : `<span class="text-xs text-emerald-700 font-medium">Időben</span>`}
+                      </td>
+                      <td class="px-4 py-3.5 text-xs">
+                        <div class="font-medium text-slate-900">${esc(t.owner || '-')}</div>
+                        <span class="text-slate-500">${esc(t.priority)} · ${esc(t.place)}</span>
+                      </td>
+                      <td class="px-4 py-3.5">${statusChip(t.status)}</td>
+                      <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                        ${t.status !== 'Kész' ? `<button onclick="markTaskDone('${t.id}')" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Készre jelölés"><i data-lucide="check-circle-2" class="w-4 h-4"></i></button>` : ''}
+                        <button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function markTaskDone(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) {
+        t.status = 'Kész';
+        t.doneDate = new Date().toISOString().slice(0, 10);
+        saveState(); render(); showToast('Feladat készre jelölve!');
+      }
+    }
+
+    function openTaskModal(id = null) {
+      const t = id ? state.tasks.find(x => x.id === id) : {
+        id: `F-${String(state.tasks.length + 1).padStart(3, '0')}`, batchId: '', plantId: state.plants[0]?.id || '',
+        type: 'Öntözés', description: '', plannedDate: new Date().toISOString().slice(0, 10), doneDate: '',
+        owner: '', place: 'Fedett (Fóliasátor)', priority: 'Normál', status: 'Nyitott'
+      };
+      openModal(id ? `Feladat szerkesztése (${t.id})` : 'Új feladat', `
+        <form onsubmit="saveTaskForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Feladat ID *</label><input name="id" required value="${esc(t.id)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kapcsolódó tétel ID</label><input name="batchId" value="${esc(t.batchId)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény</label><select name="plantId" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${plantOptionsHtml(t.plantId)}</select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Feladat típusa</label>
+            <select name="type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Magvetés', 'Dugványozás', 'Tőosztás', 'Öntözés', 'Tápanyag-utánpótlás', 'Átültetés', 'Tűzdelés', 'Növényvédelem', 'Metszés/visszacsípés'].map(x => `<option ${t.type === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select>
+          </div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Feladat leírása *</label><input name="description" required value="${esc(t.description)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tervezett dátum *</label><input type="date" name="plannedDate" required value="${esc(t.plannedDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Elvégzés dátuma</label><input type="date" name="doneDate" value="${esc(t.doneDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Felelős</label><input name="owner" value="${esc(t.owner)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Termesztési hely</label><input name="place" value="${esc(t.place)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Prioritás</label>
+            <select name="priority" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Alacsony', 'Normál', 'Magas', 'Sürgős'].map(p => `<option ${t.priority === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Státusz</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Nyitott', 'Folyamatban', 'Kész', 'Elhalasztva'].map(s => `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveTaskForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      if (oldId) {
+        const idx = state.tasks.findIndex(x => x.id === oldId);
+        if (idx > -1) state.tasks[idx] = obj;
+      } else {
+        state.tasks.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Feladat elmentve!');
+    }
+    function deleteTask(id) {
+      openConfirm('Feladat törlése', 'Biztosan törlöd ezt a feladatot?', () => {
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        saveState(); render(); showToast('Feladat törölve.');
+      });
+    }
+
+    // =========================================================================
+    // 6. NÖVÉNYVÉDELEM (engedélyokirat-alapú)
+    // =========================================================================
+    function renderProtection() {
+      return `
+        ${headerHtml('shield-check', 'Növényvédelem (Engedélyokirat-alapú)', 'Engedélyszámok, ÉVI/MVI (REI), tankkeverék igazolás és kezelési napló', `
+          <button onclick="openProtectionModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új kezelés
+          </button>
+        `)}
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          ${state.protection.map(p => `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-xs font-bold text-slate-900 bg-emerald-100 px-2.5 py-0.5 rounded-full">${esc(getPlant(p.plantId).nameHu)}</span>
+                    <span class="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">${esc(p.date)} · ${esc(p.place)}</span>
+                  </div>
+                  <h3 class="font-bold text-red-800 text-base">${esc(p.issue)}</h3>
+                </div>
+                <div class="flex gap-1">
+                  <button onclick="openProtectionModal('${p.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button onclick="deleteProtection('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div class="text-xs text-slate-700 space-y-1.5 mb-3">
+                <div><strong>Tünet:</strong> ${esc(p.symptom)}</div>
+                <div><strong>Megelőzés:</strong> ${esc(p.prevention)}</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs grid grid-cols-2 gap-2 mb-3">
+                <div><span class="text-slate-500 block">Készítmény</span><strong class="text-slate-900">${esc(p.product)}</strong></div>
+                <div><span class="text-slate-500 block">Hatóanyag</span><strong>${esc(p.active)}</strong></div>
+                <div><span class="text-slate-500 block">Engedélyszám</span><strong class="font-mono text-[11px]">${esc(p.licenseNo || '-')}</strong></div>
+                <div><span class="text-slate-500 block">Dózis / Permetlé</span><strong class="text-emerald-700">${esc(p.dose)} ${esc(p.doseUnit)} (${p.sprayL} L / ${p.areaM2} m²)</strong></div>
+                <div><span class="text-slate-500 block">ÉVI / MVI (REI)</span><strong>${p.eviDays} nap / ${p.mviHours} óra</strong></div>
+                <div><span class="text-slate-500 block">Tankkeverék</span><strong>${esc(p.tankMix)}</strong></div>
+              </div>
+              <div class="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100">
+                <span class="text-slate-500">Okirat ell.: <strong>${esc(p.licenseCheckDate || '-')}</strong></span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">${esc(p.result)}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openProtectionModal(id = null) {
+      const p = id ? state.protection.find(x => x.id === id) : {
+        id: `NV-${String(state.protection.length + 1).padStart(3, '0')}`, date: new Date().toISOString().slice(0, 10),
+        plantId: state.plants[0]?.id || '', place: 'Fedett (Fóliasátor)', issue: '', symptom: '', prevention: '',
+        product: '', active: '', licenseNo: '', culture: 'Dísznövények', dose: '', doseUnit: 'ml / 10 L',
+        areaM2: 0, sprayL: 10, maxTreat: 2, minInterval: 10, eviDays: 0, mviHours: 24,
+        tankMix: 'Nem alkalmazható', licenseCheckDate: '', sourceUrl: '', result: ''
+      };
+      openModal(id ? 'Növényvédelmi kezelés szerkesztése' : 'Új növényvédelmi kezelés', `
+        <form onsubmit="saveProtectionForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Dátum *</label><input type="date" name="date" required value="${esc(p.date)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény *</label><select name="plantId" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${plantOptionsHtml(p.plantId)}</select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Megfigyelés / károsító *</label><input name="issue" required value="${esc(p.issue)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Termesztési hely</label><input name="place" value="${esc(p.place)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Tünet / észlelés</label><input name="symptom" value="${esc(p.symptom)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Megelőző intézkedés</label><input name="prevention" value="${esc(p.prevention)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Készítmény neve *</label><input name="product" required value="${esc(p.product)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Hatóanyag</label><input name="active" value="${esc(p.active)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Engedélyszám</label><input name="licenseNo" value="${esc(p.licenseNo)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Engedélyezett kultúra</label><input name="culture" value="${esc(p.culture)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Dózis</label><input name="dose" value="${esc(p.dose)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Egység</label><input name="doseUnit" value="${esc(p.doseUnit)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Terület (m²)</label><input type="number" name="areaM2" value="${p.areaM2}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Permetlé (L)</label><input type="number" name="sprayL" value="${p.sprayL}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">ÉVI (nap)</label><input type="number" name="eviDays" value="${p.eviDays}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">MVI / REI (óra)</label><input type="number" name="mviHours" value="${p.mviHours}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tankkeverék igazolása</label>
+            <select name="tankMix" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${['Igazolt', 'Nem igazolt – külön kijuttatás', 'Nem alkalmazható'].map(x => `<option ${p.tankMix === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Okirat ellenőrzés dátuma</label><input type="date" name="licenseCheckDate" value="${esc(p.licenseCheckDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Forrás URL</label><input name="sourceUrl" value="${esc(p.sourceUrl)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Kezelés eredménye / megjegyzés</label><input name="result" value="${esc(p.result)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveProtectionForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      obj.id = oldId || `NV-${Date.now().toString(36).slice(-4)}`;
+      if (oldId) {
+        const idx = state.protection.findIndex(x => x.id === oldId);
+        if (idx > -1) state.protection[idx] = obj;
+      } else {
+        state.protection.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Kezelés elmentve!');
+    }
+    function deleteProtection(id) {
+      openConfirm('Kezelés törlése', 'Biztosan törlöd ezt a növényvédelmi bejegyzést?', () => {
+        state.protection = state.protection.filter(x => x.id !== id);
+        saveState(); render(); showToast('Bejegyzés törölve.');
+      });
+    }
+
+    // =========================================================================
+    // 7. PERMETLÉ-KALKULÁTOR (biztonsági figyelmeztetéssel)
+    // =========================================================================
+    function calcSprayAmount(water, dose, unit) {
+      const w = Math.max(0, Number(water) || 0);
+      const d = Math.max(0, Number(dose) || 0);
+      if (unit === 'ml / 10 L') return { value: (d / 10) * w, outUnit: 'ml' };
+      if (unit === 'g / 10 L') return { value: (d / 10) * w, outUnit: 'g' };
+      if (unit === 'ml / 1 L') return { value: d * w, outUnit: 'ml' };
+      if (unit === 'g / 1 L') return { value: d * w, outUnit: 'g' };
+      if (unit === '%') return { value: (d / 100) * w * 1000, outUnit: 'ml (vagy g)' };
+      return { value: 0, outUnit: '' };
+    }
+
+    function renderCalculator() {
+      const res = calcSprayAmount(state.calcWater, state.calcDose, state.calcUnit);
+      return `
+        ${headerHtml('flask-conical', 'Permetlé-kalkulátor', 'Gyors és pontos szermennyiség-számítás literenkénti / 10 literenkénti dózisokhoz')}
+
+        <!-- Safety Warning Banner -->
+        <div class="mb-6 bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl p-4 flex items-start gap-3 shadow-sm">
+          <i data-lucide="alert-triangle" class="w-6 h-6 text-amber-600 shrink-0 mt-0.5"></i>
+          <div>
+            <h4 class="font-bold text-sm">Biztonsági figyelmeztetés</h4>
+            <p class="text-sm mt-0.5"><strong>Területarányos dózisnál (pl. l/ha vagy kg/ha) ne ezt a kalkulátort használd!</strong> Kizárólag a vízmennyiségre (pl. ml/10 L, g/10 L, %) megadott okirat szerinti dózisoknál alkalmazd.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <div>
+              <label class="block text-sm font-bold text-slate-900 mb-2">Víz mennyisége (liter)</label>
+              <div class="flex items-center gap-3 mb-3">
+                <input id="calc-water" type="number" step="0.5" min="0" value="${state.calcWater}" oninput="state.calcWater=this.value; render(); document.getElementById('calc-water')?.focus();" class="w-36 text-3xl font-extrabold text-slate-900 px-4 py-2.5 rounded-2xl border-2 border-emerald-400 text-center outline-none" />
+                <span class="text-lg font-bold text-slate-600">Liter</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${[1, 2, 5, 10, 15, 20, 50].map(l => `<button onclick="state.calcWater=${l}; render();" class="px-3 py-1.5 rounded-xl text-sm font-semibold border transition ${Number(state.calcWater) === l ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'}">${l} L</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-bold text-slate-900 mb-1.5">Dózis értéke</label>
+                <input id="calc-dose" type="number" step="0.1" min="0" value="${state.calcDose}" oninput="state.calcDose=this.value; render(); document.getElementById('calc-dose')?.focus();" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-lg font-bold" />
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-900 mb-1.5">Dózis egysége</label>
+                <select onchange="state.calcUnit=this.value; render();" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                  ${['ml / 10 L', 'g / 10 L', 'ml / 1 L', 'g / 1 L', '%'].map(u => `<option ${state.calcUnit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-emerald-950 text-white rounded-2xl shadow-lg p-6 flex flex-col justify-between">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Szükséges készítménymennyiség</div>
+              <div class="text-5xl font-extrabold tracking-tight mt-3 flex items-baseline gap-2">
+                <span>${res.value.toFixed(res.value < 1 ? 2 : 1)}</span>
+                <span class="text-2xl font-bold text-emerald-300">${esc(res.outUnit)}</span>
+              </div>
+              <p class="text-sm text-emerald-100/90 mt-3">${esc(state.calcProductName)} • <strong>${state.calcWater} L</strong> vízhez</p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/15 text-xs text-emerald-100/90">
+              Dózis beállítás: <strong>${state.calcDose} ${esc(state.calcUnit)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 font-bold text-slate-900 text-sm">Gyors referencia (kattints a kitöltéshez)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Készítmény</th>
+                  <th class="px-4 py-3">Károsító</th>
+                  <th class="px-4 py-3 text-right">Példa dózis</th>
+                  <th class="px-4 py-3">Megjegyzés</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${SPRAY_PRESETS.map(sp => `
+                  <tr onclick="state.calcProductName='${esc(sp.name)}'; state.calcDose=${sp.dose}; state.calcUnit='${esc(sp.unit)}'; render();" class="cursor-pointer hover:bg-emerald-50/70 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-900">${esc(sp.name)}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${esc(sp.issue)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-700">${sp.dose} ${esc(sp.unit)}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${esc(sp.note)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. KÉSZLET ÉS KÖLTSÉG (Pénzügyi áttekintés)
+    // =========================================================================
+    function renderInventory() {
+      let sumStart = 0, sumWaste = 0, sumSellable = 0, sumCost = 0, sumRev = 0, sumProfit = 0, sumSold = 0, sumStock = 0;
+
+      const rows = state.inventory.map(i => {
+        const sellable = Math.max(0, i.startQty - i.wasteQty);
+        const totalCost = sellable * i.unitCost;
+        const revenue = sellable * i.salePrice;
+        const profit = revenue - totalCost;
+        const stock = Math.max(0, sellable - i.soldQty);
+        sumStart += i.startQty; sumWaste += i.wasteQty; sumSellable += sellable;
+        sumCost += totalCost; sumRev += revenue; sumProfit += profit;
+        sumSold += i.soldQty; sumStock += stock;
+        return { i, sellable, totalCost, revenue, profit, stock };
+      });
+
+      return `
+        ${headerHtml('wallet', 'Készlet és költség (Pénzügyi áttekintés)', 'Önköltség, várható árbevétel, fedezet / nyereség és pillanatnyi készlet nyilvántartása', `
+          <button onclick="openInventoryModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Új készlettétel
+          </button>
+        `)}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs text-slate-500">Összes eladható / Készleten</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${sumSellable} / <span class="text-emerald-700">${sumStock} db</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs text-slate-500">Összes önköltség</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${fmtFt(sumCost)}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs text-slate-500">Várható árbevétel</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${fmtFt(sumRev)}</div>
+          </div>
+          <div class="bg-gradient-to-br from-emerald-600 to-emerald-800 text-white rounded-2xl p-4 shadow-md">
+            <div class="text-xs text-emerald-100">Várható fedezet / nyereség</div>
+            <div class="text-2xl font-extrabold mt-1">${fmtFt(sumProfit)}</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3.5">Tétel / Növény</th>
+                  <th class="px-4 py-3.5 text-right">Indított / Selejt</th>
+                  <th class="px-4 py-3.5 text-right">Eladható db</th>
+                  <th class="px-4 py-3.5 text-right">Egység / Össz. önköltség</th>
+                  <th class="px-4 py-3.5 text-right">Eladási ár</th>
+                  <th class="px-4 py-3.5 text-right">Várható árbevétel</th>
+                  <th class="px-4 py-3.5 text-right">Várható nyereség</th>
+                  <th class="px-4 py-3.5 text-right">Eladott / Készleten</th>
+                  <th class="px-4 py-3.5 text-right">Műveletek</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(({ i, sellable, totalCost, revenue, profit, stock }) => `
+                  <tr class="hover:bg-slate-50/70 transition">
+                    <td class="px-4 py-3.5">
+                      <div class="font-mono text-xs font-bold text-slate-500">${esc(i.batchId)}</div>
+                      <div class="font-semibold text-slate-900">${esc(getPlant(i.plantId).nameHu)}</div>
+                      <div class="text-[11px] text-slate-500">Eladható: ${esc(i.readyDate || '-')}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-right tabular-nums text-xs">${i.startQty} / <span class="text-red-600">-${i.wasteQty}</span></td>
+                    <td class="px-4 py-3.5 text-right tabular-nums font-bold">${sellable} db</td>
+                    <td class="px-4 py-3.5 text-right tabular-nums text-xs"><div>${fmtFt(i.unitCost)}</div><div class="text-slate-500">${fmtFt(totalCost)}</div></td>
+                    <td class="px-4 py-3.5 text-right tabular-nums font-medium">${fmtFt(i.salePrice)}</td>
+                    <td class="px-4 py-3.5 text-right tabular-nums">${fmtFt(revenue)}</td>
+                    <td class="px-4 py-3.5 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">${fmtFt(profit)}</td>
+                    <td class="px-4 py-3.5 text-right tabular-nums text-xs">${i.soldQty} / <strong class="text-slate-900">${stock} db</strong></td>
+                    <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                      <button onclick="openInventoryModal('${i.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button onclick="deleteInventory('${i.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot class="bg-slate-900 text-white font-bold text-xs">
+                <tr>
+                  <td class="px-4 py-3.5">ÖSSZESEN</td>
+                  <td class="px-4 py-3.5 text-right tabular-nums">${sumStart} / -${sumWaste}</td>
+                  <td class="px-4 py-3.5 text-right tabular-nums">${sumSellable} db</td>
+                  <td class="px-4 py-3.5 text-right tabular-nums">${fmtFt(sumCost)}</td>
+                  <td class="px-4 py-3.5"></td>
+                  <td class="px-4 py-3.5 text-right tabular-nums">${fmtFt(sumRev)}</td>
+                  <td class="px-4 py-3.5 text-right tabular-nums text-emerald-300">${fmtFt(sumProfit)}</td>
+                  <td class="px-4 py-3.5 text-right tabular-nums">${sumSold} / ${sumStock} db</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openInventoryModal(id = null) {
+      const i = id ? state.inventory.find(x => x.id === id) : {
+        id: `K-${String(state.inventory.length + 1).padStart(3, '0')}`, batchId: '', plantId: state.plants[0]?.id || '',
+        startQty: 100, wasteQty: 0, unitCost: 350, salePrice: 1290, readyDate: '', soldQty: 0
+      };
+      openModal(id ? 'Készlettétel szerkesztése' : 'Új készlettétel', `
+        <form onsubmit="saveInventoryForm(event, '${id || ''}')" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tétel ID</label><input name="batchId" value="${esc(i.batchId)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Növény *</label><select name="plantId" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${plantOptionsHtml(i.plantId)}</select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Indított mennyiség (db)</label><input type="number" name="startQty" value="${i.startQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Selejt / veszteség (db)</label><input type="number" name="wasteQty" value="${i.wasteQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Egység önköltség (Ft/db)</label><input type="number" name="unitCost" value="${i.unitCost}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tervezett eladási ár (Ft/db)</label><input type="number" name="salePrice" value="${i.salePrice}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Értékesíthető dátum</label><input type="date" name="readyDate" value="${esc(i.readyDate)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Eladott mennyiség (db)</label><input type="number" name="soldQty" value="${i.soldQty}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium">Mégse</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Mentés</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveInventoryForm(e, oldId) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      obj.id = oldId || `K-${Date.now().toString(36).slice(-4)}`;
+      ['startQty', 'wasteQty', 'unitCost', 'salePrice', 'soldQty'].forEach(k => obj[k] = Number(obj[k]) || 0);
+      if (oldId) {
+        const idx = state.inventory.findIndex(x => x.id === oldId);
+        if (idx > -1) state.inventory[idx] = obj;
+      } else {
+        state.inventory.unshift(obj);
+      }
+      saveState(); closeModal(); render(); showToast('Készlettétel elmentve!');
+    }
+    function deleteInventory(id) {
+      openConfirm('Készlettétel törlése', 'Biztosan törlöd ezt a készlettételt?', () => {
+        state.inventory = state.inventory.filter(x => x.id !== id);
+        saveState(); render(); showToast('Készlettétel törölve.');
+      });
+    }
+
+    // INIT
+    loadState();
+    render();
+  </script>
+</body>
+</html>
